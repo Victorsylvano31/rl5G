@@ -1,0 +1,881 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 28ef780..2ce93e7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -153,6 +153,7 @@ set(source_files
+     model/nr-mac-scheduler-lc-rr.cc
+     model/nr-mac-scheduler-lcg.cc
+     model/nr-mac-scheduler-ns3.cc
++    model/nr-mac-scheduler-deficit.cc
+     model/nr-mac-scheduler-ofdma-mr.cc
+     model/nr-mac-scheduler-ofdma-pf.cc
+     model/nr-mac-scheduler-ofdma-qos.cc
+@@ -364,6 +365,7 @@ set(header_files
+     model/nr-mac-scheduler-lc-rr.h
+     model/nr-mac-scheduler-lcg.h
+     model/nr-mac-scheduler-ns3.h
++    model/nr-mac-scheduler-deficit.h
+     model/nr-mac-scheduler-ofdma-mr.h
+     model/nr-mac-scheduler-ofdma-pf.h
+     model/nr-mac-scheduler-ofdma-qos.h
+@@ -471,6 +473,7 @@ set(header_files
+ set(test_sources
+     ${eigen_tests}
+     ${opengym_tests}
++    test/nr-test-scheduler-deficit.cc
+     test/nr-amc-tb-size-test.cc
+     test/nr-antenna-3gpp-model-conf.cc
+     test/nr-cc-bwp-configuration.cc
+diff --git a/examples/CMakeLists.txt b/examples/CMakeLists.txt
+index 758c8fb..6a5385a 100644
+--- a/examples/CMakeLists.txt
++++ b/examples/CMakeLists.txt
+@@ -210,4 +210,12 @@ if(opengym
+     LIBRARIES_TO_LINK ${libnr}
+                       ${libflow-monitor}
+   )
++  # Scenario B "real QoS" (copy of gsoc-nr-rl-based-sched, which stays unchanged)
++  build_lib_example(
++    NAME gsoc-nr-rl-sched-b
++    SOURCE_FILES gsoc-nr-rl-sched-b/gsoc-nr-rl-sched-b.cc
++    LIBRARIES_TO_LINK ${libnr}
++                      ${libflow-monitor}
++                      ${libapplications}
++  )
+ endif()
+diff --git a/examples/gsoc-nr-rl-based-sched/gsoc-nr-rl-based-sched.cc b/examples/gsoc-nr-rl-based-sched/gsoc-nr-rl-based-sched.cc
+index cbff8d3..df263ec 100644
+--- a/examples/gsoc-nr-rl-based-sched/gsoc-nr-rl-based-sched.cc
++++ b/examples/gsoc-nr-rl-based-sched/gsoc-nr-rl-based-sched.cc
+@@ -324,6 +324,11 @@ main(int argc, char* argv[])
+         nrHelper->SetSchedulerAttribute(
+             "LastAvgTPutWeight",
+             DoubleValue(1000.0)); // Set the last average throughput weight for the AI scheduler
++        if (!enableOfdma)
++        {
++            // Wait for all the UEs, so that the rows of the observation never change
++            nrHelper->SetSchedulerAttribute("DlDecisionMinUes", UintegerValue(ueNum));
++        }
+         std::cout << "AI scheduler is enabled" << std::endl;
+     }
+ #else
+diff --git a/model/nr-mac-scheduler-ai-ns3-gym-env.cc b/model/nr-mac-scheduler-ai-ns3-gym-env.cc
+index 65591af..1788715 100644
+--- a/model/nr-mac-scheduler-ai-ns3-gym-env.cc
++++ b/model/nr-mac-scheduler-ai-ns3-gym-env.cc
+@@ -5,6 +5,9 @@
+ 
+ #include "nr-mac-scheduler-ai-ns3-gym-env.h"
+ 
++#include "ns3/abort.h"
++#include "ns3/uinteger.h"
++
+ #ifdef HAVE_OPENGYM
+ 
+ namespace ns3
+@@ -33,7 +36,17 @@ NrMacSchedulerAiNs3GymEnv::GetTypeId()
+ {
+     static TypeId tid = TypeId("NrMacSchedulerAiNs3GymEnv")
+                             .SetParent<OpenGymEnv>()
+-                            .AddConstructor<NrMacSchedulerAiNs3GymEnv>();
++                            .AddConstructor<NrMacSchedulerAiNs3GymEnv>()
++                            .AddAttribute("ObservationFields",
++                                          "Values per UE in the observation: 4 (default: RNTI, "
++                                          "priority, HOL delay, average throughput) or 9 "
++                                          "(scenario B: the same, then MCS, delay budget of the "
++                                          "main LC in ms, DL buffer in bytes, largest HOL delay "
++                                          "/ delay budget, has a GBR or DC-GBR LC)",
++                                          UintegerValue(4),
++                                          MakeUintegerAccessor(
++                                              &NrMacSchedulerAiNs3GymEnv::m_obsFields),
++                                          MakeUintegerChecker<uint32_t>(4, 9));
+     return tid;
+ }
+ 
+@@ -60,9 +73,10 @@ NrMacSchedulerAiNs3GymEnv::GetObservationSpace()
+     NS_LOG_FUNCTION(this);
+     float low = 0.0;
+     float high = 1000.0;
++    NS_ABORT_MSG_IF(m_obsFields != 4 && m_obsFields != 9, "ObservationFields must be 4 or 9");
+     std::vector<uint32_t> shape = {
+         m_numUes,
+-        4,
++        m_obsFields,
+     };
+     std::string dtype = TypeNameGet<float>();
+     return CreateObject<OpenGymBoxSpace>(low, high, shape, dtype);
+@@ -79,9 +93,10 @@ Ptr<OpenGymDataContainer>
+ NrMacSchedulerAiNs3GymEnv::GetObservation()
+ {
+     NS_LOG_FUNCTION(this);
++    NS_ABORT_MSG_IF(m_obsFields != 4 && m_obsFields != 9, "ObservationFields must be 4 or 9");
+     std::vector<uint32_t> shape = {
+         m_numUes,
+-        4,
++        m_obsFields,
+     };
+     Ptr<OpenGymBoxContainer<float>> observation = CreateObject<OpenGymBoxContainer<float>>(shape);
+     for (auto& obs : m_observation)
+@@ -90,6 +105,19 @@ NrMacSchedulerAiNs3GymEnv::GetObservation()
+         observation->AddValue(obs.priority);
+         observation->AddValue(obs.holDelay);
+         observation->AddValue(obs.avgTput);
++        if (m_obsFields == 9)
++        {
++            observation->AddValue(obs.mcs);
++            observation->AddValue(obs.delayBudgetMs);
++            observation->AddValue(static_cast<float>(obs.bufferBytes));
++            observation->AddValue(obs.urgency);
++            observation->AddValue(obs.hasCriticalLc);
++        }
++    }
++    // Only UEs with pending data are observed; zero-fill the remaining rows (RNTI 0 is invalid)
++    for (std::size_t i = m_observation.size() * m_obsFields; i < m_numUes * m_obsFields; i++)
++    {
++        observation->AddValue(0.0F);
+     }
+     return observation;
+ }
+@@ -116,7 +144,11 @@ NrMacSchedulerAiNs3GymEnv::ExecuteActions(Ptr<OpenGymDataContainer> action)
+     std::vector<float> actionData = actionBox->GetData();
+     NrMacSchedulerUeInfoAi::Weights weights;
+ 
+-    for (uint32_t i = 0; i < m_numUes; i++)
++    NS_ABORT_MSG_IF(actionData.size() < m_observation.size(),
++                    "Got " << actionData.size() << " weights for " << m_observation.size()
++                           << " UEs");
++    // Value i is the weight of the UE in row i of the observation
++    for (std::size_t i = 0; i < m_observation.size(); i++)
+     {
+         weights[m_observation[i].rnti] = actionData[i];
+     }
+diff --git a/model/nr-mac-scheduler-ai-ns3-gym-env.h b/model/nr-mac-scheduler-ai-ns3-gym-env.h
+index b9e62df..9ba3436 100644
+--- a/model/nr-mac-scheduler-ai-ns3-gym-env.h
++++ b/model/nr-mac-scheduler-ai-ns3-gym-env.h
+@@ -169,6 +169,7 @@ class NR_EXPORT NrMacSchedulerAiNs3GymEnv : public OpenGymEnv
+ 
+   private:
+     uint32_t m_numUes; //!< The number of UEs in the environment
++    uint32_t m_obsFields{4}; //!< Values per UE in the observation (attribute ObservationFields)
+     bool m_gameOver;   //!< Whether the current game/episode is over
+     std::vector<NrMacSchedulerUeInfoAi::UeObservation> m_observation; //!< Current observation data
+     float m_reward;                                                   //!< The current reward
+diff --git a/model/nr-mac-scheduler-ns3.cc b/model/nr-mac-scheduler-ns3.cc
+index 622deca..b3dda49 100644
+--- a/model/nr-mac-scheduler-ns3.cc
++++ b/model/nr-mac-scheduler-ns3.cc
+@@ -1596,6 +1596,7 @@ NrMacSchedulerNs3::DoScheduleDlData(PointInFTPlane* spoint,
+ 
+             ue.first->m_dlHarq.Insert(&id, harqProcess);
+             ue.first->m_dlHarq.Get(id).m_dciElement->m_harqProcess = id;
++            ue.first->m_dlNewDataBytes += std::min(dci->m_tbSize, ue.second);
+ 
+             // distribute tbsize among the LCs of the UE
+             // distributedBytes size is equal to the number of LCs
+@@ -2010,6 +2011,8 @@ NrMacSchedulerNs3::ScheduleDl(const NrMacSchedSapProvider::SchedDlTriggerReqPara
+                     &NrMacSchedulerUeInfo::GetDlHarqVector,
+                     "DL");
+ 
++    NotifyDlSlot(params.m_snfSf, activeDlUe, m_ueMap);
++
+     DoScheduleDl(dlHarqFeedback,
+                  activeDlHarq,
+                  &activeDlUe,
+diff --git a/model/nr-mac-scheduler-ns3.h b/model/nr-mac-scheduler-ns3.h
+index dbf7869..2fc287a 100644
+--- a/model/nr-mac-scheduler-ns3.h
++++ b/model/nr-mac-scheduler-ns3.h
+@@ -780,6 +780,21 @@ class NR_EXPORT NrMacSchedulerNs3 : public NrMacScheduler
+     uint64_t GetNumRbPerRbg() const;
+ 
+   protected:
++    /**
++     * @brief Hook called once per DL slot, before any DL resource is assigned
++     *
++     * It is called even if no UE is active.
++     *
++     * @param sfnSf The slot being scheduled
++     * @param activeUe The UEs with pending data and an available HARQ process
++     * @param ueMap All the registered UEs, by RNTI
++     */
++    virtual void NotifyDlSlot([[maybe_unused]] const SfnSf& sfnSf,
++                              [[maybe_unused]] const ActiveUeMap& activeUe,
++                              [[maybe_unused]] const std::unordered_map<uint16_t, UePtr>& ueMap)
++    {
++    }
++
+     Ptr<NrAmc> m_dlAmc; //!< AMC pointer
+     Ptr<NrAmc> m_ulAmc; //!< AMC pointer
+     NrMacSchedulerUeInfo::McsCsiSource
+diff --git a/model/nr-mac-scheduler-tdma-ai.cc b/model/nr-mac-scheduler-tdma-ai.cc
+index 6a4a92d..4f563f1 100644
+--- a/model/nr-mac-scheduler-tdma-ai.cc
++++ b/model/nr-mac-scheduler-tdma-ai.cc
+@@ -7,11 +7,16 @@
+ 
+ #include "ns3/boolean.h"
+ #include "ns3/callback.h"
++#include "ns3/double.h"
+ #include "ns3/log.h"
+ #include "ns3/uinteger.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <functional>
++#include <iomanip>
++#include <sstream>
++#include <unordered_set>
+ 
+ namespace ns3
+ {
+@@ -50,7 +55,60 @@ NrMacSchedulerTdmaAi::GetTypeId()
+                           "The numerology of the carrier",
+                           UintegerValue(0),
+                           MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_numerology),
+-                          MakeUintegerChecker<uint16_t>());
++                          MakeUintegerChecker<uint16_t>())
++            .AddAttribute("DlDecisionPeriod",
++                          "Number of slots between two decisions of the downlink AI model",
++                          UintegerValue(5),
++                          MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_dlDecisionPeriod),
++                          MakeUintegerChecker<uint32_t>(1))
++            .AddAttribute("DlDecisionMinUes",
++                          "Number of registered UEs needed before the first downlink decision",
++                          UintegerValue(1),
++                          MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_dlDecisionMinUes),
++                          MakeUintegerChecker<uint32_t>(1))
++            .AddAttribute("RewardRefThroughput",
++                          "Reference throughput of the downlink reward, in Mbit/s",
++                          DoubleValue(10.0),
++                          MakeDoubleAccessor(&NrMacSchedulerTdmaAi::m_rewardRefTput),
++                          MakeDoubleChecker<double>(1e-3))
++            .AddAttribute("RewardMinJain",
++                          "Jain index below which the downlink reward is penalized",
++                          DoubleValue(0.7),
++                          MakeDoubleAccessor(&NrMacSchedulerTdmaAi::m_rewardMinJain),
++                          MakeDoubleChecker<double>(0.0, 1.0))
++            .AddAttribute("RewardJainPenalty",
++                          "Weight of the Jain index penalty in the downlink reward",
++                          DoubleValue(1.0),
++                          MakeDoubleAccessor(&NrMacSchedulerTdmaAi::m_rewardJainPenalty),
++                          MakeDoubleChecker<double>(0.0))
++            // Scenario B. The defaults keep the previous behaviour exactly.
++            .AddAttribute("RewardMode",
++                          "Downlink reward: 0 = windowed throughput/Jain reward (default), "
++                          "1 = reward B (long-window Jain index and delay-budget violations)",
++                          UintegerValue(0),
++                          MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_rewardMode),
++                          MakeUintegerChecker<uint32_t>(0, 1))
++            .AddAttribute("FairnessWindowSlots",
++                          "Length, in slots, of the sliding window of the Jain index of the "
++                          "reward B (RewardMode 1)",
++                          UintegerValue(5),
++                          MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_fairnessWindowSlots),
++                          MakeUintegerChecker<uint32_t>(1))
++            .AddAttribute("RewardDelayPenalty",
++                          "Weight of the delay-budget violation share V in the reward B "
++                          "(RewardMode 1)",
++                          DoubleValue(1.0),
++                          MakeDoubleAccessor(&NrMacSchedulerTdmaAi::m_rewardDelayPenalty),
++                          MakeDoubleChecker<double>(0.0))
++            .AddAttribute("DlSortMode",
++                          "DL sorting: 0 = AI weight x QoS weight (default), 1 = QoS metric only "
++                          "(same as NrMacSchedulerTdmaQos), 2 = PF metric only (same as "
++                          "NrMacSchedulerTdmaPF), 3 = PF metric x AI weight (residual correction of "
++                          "TdmaPF). Modes 1 and 2 ignore the AI weights; they measure the native "
++                          "schedulers with the same reward code",
++                          UintegerValue(0),
++                          MakeUintegerAccessor(&NrMacSchedulerTdmaAi::m_dlSortMode),
++                          MakeUintegerChecker<uint32_t>(0, 3));
+     return tid;
+ }
+ 
+@@ -64,8 +122,9 @@ NrMacSchedulerTdmaAi::CreateUeRepresentation(
+     const NrMacCschedSapProvider::CschedUeConfigReqParameters& params) const
+ {
+     NS_LOG_FUNCTION(this);
++    // Modes 1 and 2 use the FairnessIndex attribute, as NrMacSchedulerTdmaQos and TdmaPF do
+     return std::make_shared<NrMacSchedulerUeInfoAi>(
+-        m_alpha,
++        m_dlSortMode == 0 ? m_alpha : NrMacSchedulerTdmaQos::m_alpha,
+         m_numerology,
+         params.m_rnti,
+         params.m_beamId,
+@@ -76,6 +135,28 @@ std::function<bool(const NrMacSchedulerNs3::UePtrAndBufferReq& lhs,
+                    const NrMacSchedulerNs3::UePtrAndBufferReq& rhs)>
+ NrMacSchedulerTdmaAi::GetUeCompareDlFn() const
+ {
++    if (m_dlSortMode == 1)
++    {
++        return NrMacSchedulerUeInfoQos::CompareUeWeightsDl;
++    }
++    if (m_dlSortMode == 2)
++    {
++        // Same metric as NrMacSchedulerUeInfoPF::CompareUeWeightsDl
++        return [](const NrMacSchedulerNs3::UePtrAndBufferReq& lue,
++                  const NrMacSchedulerNs3::UePtrAndBufferReq& rue) {
++            auto l = dynamic_cast<NrMacSchedulerUeInfoQos*>(lue.first.get());
++            auto r = dynamic_cast<NrMacSchedulerUeInfoQos*>(rue.first.get());
++            const double lPf =
++                std::pow(l->m_potentialTputDl, l->m_alpha) / std::max(1E-9, l->m_avgTputDl);
++            const double rPf =
++                std::pow(r->m_potentialTputDl, r->m_alpha) / std::max(1E-9, r->m_avgTputDl);
++            return lPf > rPf;
++        };
++    }
++    if (m_dlSortMode == 3)
++    {
++        return NrMacSchedulerUeInfoAi::CompareUeWeightsPfDl;
++    }
+     if (m_activeDlAi)
+     {
+         return NrMacSchedulerUeInfoAi::CompareUeWeightsDl;
+@@ -101,6 +182,11 @@ NrMacSchedulerTdmaAi::AssignedDlResources(const NrMacSchedulerNs3::UePtrAndBuffe
+ {
+     NS_LOG_FUNCTION(this);
+     auto uePtr = std::dynamic_pointer_cast<NrMacSchedulerUeInfoAi>(ue.first);
++    if (m_dlSortMode != 0)
++    {
++        uePtr->UpdateDlQosMetric(totAssigned, m_timeWindow); // as NrMacSchedulerTdmaQos
++        return;
++    }
+     uePtr->UpdateDlAiMetric(true, totAssigned, m_timeWindow);
+ }
+ 
+@@ -111,6 +197,11 @@ NrMacSchedulerTdmaAi::NotAssignedDlResources(const NrMacSchedulerNs3::UePtrAndBu
+ {
+     NS_LOG_FUNCTION(this);
+     auto uePtr = std::dynamic_pointer_cast<NrMacSchedulerUeInfoAi>(ue.first);
++    if (m_dlSortMode != 0)
++    {
++        uePtr->UpdateDlQosMetric(totAssigned, m_timeWindow); // as NrMacSchedulerTdmaQos
++        return;
++    }
+     uePtr->UpdateDlAiMetric(false, totAssigned, m_timeWindow);
+ }
+ 
+@@ -231,6 +322,197 @@ NrMacSchedulerTdmaAi::GetUeRewardsUl(
+     return reward;
+ }
+ 
++float
++NrMacSchedulerTdmaAi::ComputeDlWindowReward(const std::vector<UePtrAndBufferReq>& ues,
++                                            uint64_t numSlots) const
++{
++    NS_LOG_FUNCTION(this << numSlots);
++    const double windowUs = numSlots * 1000.0 / (1 << m_numerology);
++    double sum = 0.0;
++    double sumSquares = 0.0;
++    for (const auto& ue : ues)
++    {
++        const double tput = ue.first->m_dlNewDataBytes * 8 / windowUs; // Mbit/s
++        sum += tput;
++        sumSquares += tput * tput;
++        ue.first->m_dlNewDataBytes = 0;
++    }
++    const double jain = sumSquares > 0.0 ? sum * sum / (ues.size() * sumSquares) : 1.0;
++    return std::log1p(sum / m_rewardRefTput) -
++           m_rewardJainPenalty * std::max(0.0, m_rewardMinJain - jain);
++}
++
++float
++NrMacSchedulerTdmaAi::ComputeDlWindowRewardB(const std::vector<UePtrAndBufferReq>& ues,
++                                             uint64_t numSlots) const
++{
++    NS_LOG_FUNCTION(this << numSlots);
++    const double slotUs = 1000.0 / (1 << m_numerology);
++    const double windowUs = numSlots * slotUs;
++    std::vector<double> bytes;
++    double sum = 0.0;
++    double sumSquares = 0.0;
++    for (const auto& ue : ues)
++    {
++        const double b = static_cast<double>(ue.first->m_dlNewDataBytes);
++        const double tput = b * 8 / windowUs; // Mbit/s
++        bytes.push_back(b);
++        sum += tput;
++        sumSquares += tput * tput;
++        ue.first->m_dlNewDataBytes = 0;
++    }
++    const double jainWindow = sumSquares > 0.0 ? sum * sum / (ues.size() * sumSquares) : 1.0;
++
++    // Long sliding window of the Jain index
++    if (!m_fairnessHistory.empty() && m_fairnessHistory.back().second.size() != bytes.size())
++    {
++        m_fairnessHistory.clear();
++    }
++    m_fairnessHistory.emplace_back(numSlots, bytes);
++    uint64_t totalSlots = 0;
++    for (const auto& h : m_fairnessHistory)
++    {
++        totalSlots += h.first;
++    }
++    while (m_fairnessHistory.size() > 1 &&
++           totalSlots - m_fairnessHistory.front().first >= m_fairnessWindowSlots)
++    {
++        totalSlots -= m_fairnessHistory.front().first;
++        m_fairnessHistory.pop_front();
++    }
++    double longSum = 0.0;
++    double longSumSquares = 0.0;
++    for (std::size_t i = 0; i < bytes.size(); i++)
++    {
++        double b = 0.0;
++        for (const auto& h : m_fairnessHistory)
++        {
++            b += h.second[i];
++        }
++        const double tput = b * 8 / (totalSlots * slotUs);
++        longSum += tput;
++        longSumSquares += tput * tput;
++    }
++    const double jainLong =
++        longSumSquares > 0.0 ? longSum * longSum / (bytes.size() * longSumSquares) : 1.0;
++
++    // Share of the traffic LCs whose head-of-line delay exceeds their delay budget
++    uint32_t late = 0;
++    uint32_t lateCritical = 0;
++    uint32_t numCritical = 0;
++    for (const auto& ue : ues)
++    {
++        for (const auto& ueLcg : ue.first->m_dlLCG)
++        {
++            for (const auto lcId : ueLcg.second->GetLCId())
++            {
++                const auto& lc = ueLcg.second->GetLC(lcId);
++                const int64_t budget = lc->m_delayBudget.GetMilliSeconds();
++                if (budget <= 0)
++                {
++                    continue;
++                }
++                const bool critical =
++                    lc->m_resourceType == nr::LogicalChannelConfigListElement_s::QBT_DGBR ||
++                    lc->m_resourceType == nr::LogicalChannelConfigListElement_s::QBT_GBR;
++                if (lc->GetTotalSize() > 0)
++                {
++                    m_trafficLcs.emplace(ue.first->m_rnti, lcId);
++                }
++                if (!m_trafficLcs.contains({ue.first->m_rnti, lcId}))
++                {
++                    continue;
++                }
++                numCritical += critical;
++                if (lc->GetTotalSize() > 0 && lc->m_rlcTransmissionQueueHolDelay > budget)
++                {
++                    late++;
++                    lateCritical += critical;
++                }
++            }
++        }
++    }
++    const double v = m_trafficLcs.empty() ? 0.0 : static_cast<double>(late) / m_trafficLcs.size();
++    const double vCritical = numCritical == 0 ? 0.0 : static_cast<double>(lateCritical) / numCritical;
++    const double reward = std::log1p(sum / m_rewardRefTput) -
++                          m_rewardJainPenalty * std::max(0.0, m_rewardMinJain - jainLong) -
++                          m_rewardDelayPenalty * std::min(1.0, v);
++
++    std::ostringstream info;
++    info << std::setprecision(6) << "D=" << sum << ";Jw=" << jainWindow << ";Jl=" << jainLong
++         << ";V=" << v << ";Vc=" << vCritical << ";r=" << reward;
++    m_lastRewardInfo = info.str();
++    return static_cast<float>(reward);
++}
++
++void
++NrMacSchedulerTdmaAi::NotifyDlSlot(const SfnSf& sfnSf,
++                                   const ActiveUeMap& activeUe,
++                                   const std::unordered_map<uint16_t, UePtr>& ueMap)
++{
++    NS_LOG_FUNCTION(this << sfnSf);
++    const uint64_t slot = sfnSf.Normalize();
++    if (m_notifyCbDl.IsNull() || !m_activeDlAi || ueMap.size() < m_dlDecisionMinUes ||
++        (m_lastDlDecisionSlot &&
++         *m_lastDlDecisionSlot / m_dlDecisionPeriod == slot / m_dlDecisionPeriod))
++    {
++        return;
++    }
++
++    std::unordered_set<uint16_t> activeRntis;
++    for (const auto& ue : GetUeVectorFromActiveUeMap(activeUe))
++    {
++        activeRntis.insert(ue.first->m_rnti);
++    }
++
++    std::vector<UePtrAndBufferReq> allUes;
++    for (const auto& [rnti, ue] : ueMap)
++    {
++        allUes.emplace_back(ue, 0);
++    }
++    std::sort(allUes.begin(), allUes.end(), [](const auto& l, const auto& r) {
++        return l.first->m_rnti < r.first->m_rnti;
++    });
++
++    // The bytes scheduled before the first decision are discarded
++    const uint64_t numSlots = m_lastDlDecisionSlot ? slot - *m_lastDlDecisionSlot : 1;
++    const float windowReward = m_rewardMode == 1 ? ComputeDlWindowRewardB(allUes, numSlots)
++                                                 : ComputeDlWindowReward(allUes, numSlots);
++    const float reward = m_lastDlDecisionSlot ? windowReward : 0.0F;
++    if (m_rewardMode == 1 && !m_lastDlDecisionSlot)
++    {
++        m_fairnessHistory.clear(); // the bytes before the first decision are discarded
++        m_lastRewardInfo.clear();
++    }
++    m_lastDlDecisionSlot = slot;
++
++    std::vector<NrMacSchedulerUeInfoAi::UeObservation> observations;
++    for (const auto& ue : allUes)
++    {
++        auto uePtr = std::dynamic_pointer_cast<NrMacSchedulerUeInfoAi>(ue.first);
++        if (activeRntis.contains(uePtr->m_rnti))
++        {
++            observations.emplace_back(uePtr->GetDlObservation());
++        }
++        else
++        {
++            NrMacSchedulerUeInfoAi::UeObservation idle{};
++            idle.rnti = uePtr->m_rnti;
++            idle.avgTput = static_cast<float>(uePtr->m_avgTputDl);
++            uePtr->FillDlExtraObservation(idle);
++            observations.emplace_back(idle);
++        }
++    }
++
++    m_notifyCbDl(observations,
++                 GetIsGameOverDl(),
++                 reward,
++                 m_rewardMode == 1 ? m_lastRewardInfo : std::string(),
++                 [this, allUes](const NrMacSchedulerUeInfoAi::Weights& weights) {
++                     UpdateAllUeWeightsDl(weights, allUes);
++                 });
++}
++
+ void
+ NrMacSchedulerTdmaAi::CallNotifyDlFn(
+     const std::vector<NrMacSchedulerNs3::UePtrAndBufferReq>& ueVector) const
+diff --git a/model/nr-mac-scheduler-tdma-ai.h b/model/nr-mac-scheduler-tdma-ai.h
+index 476ad3d..857b07f 100644
+--- a/model/nr-mac-scheduler-tdma-ai.h
++++ b/model/nr-mac-scheduler-tdma-ai.h
+@@ -10,6 +10,13 @@
+ 
+ #include "ns3/nr-export.h"
+ 
++#include <deque>
++#include <optional>
++#include <set>
++#include <string>
++#include <utility>
++#include <vector>
++
+ namespace ns3
+ {
+ 
+@@ -174,6 +181,51 @@ class NR_EXPORT NrMacSchedulerTdmaAi : public NrMacSchedulerTdmaQos
+      */
+     float GetUeRewardsUl(const std::vector<NrMacSchedulerNs3::UePtrAndBufferReq>& ueVector) const;
+ 
++    /**
++     * @brief Compute the reward of the DL decision window that just ended
++     *
++     * The reward is log(1 + T / Rref) - lambda * max(0, Jmin - J), where T is the total
++     * throughput of the new data scheduled in the window and J is the Jain index of the
++     * throughput of the UEs (1 if nothing was scheduled). The byte counters are then reset.
++     *
++     * @param ues All the registered UEs
++     * @param numSlots The length of the window, in slots
++     * @return the reward
++     */
++    float ComputeDlWindowReward(const std::vector<UePtrAndBufferReq>& ues, uint64_t numSlots) const;
++
++    /**
++     * @brief Compute the reward B (RewardMode 1) of the DL decision window that just ended
++     *
++     * r = log1p(D / Rref) - RewardJainPenalty * max(0, Jmin - Jlong) - RewardDelayPenalty * V,
++     * where D is the total throughput of the window (Mbit/s), Jlong the Jain index of the UE
++     * throughputs over the last FairnessWindowSlots slots, and V the share of the traffic LCs
++     * (LCs with a positive delay budget that already had data) whose head-of-line delay
++     * exceeds their delay budget at the decision instant. The byte counters are then reset.
++     * The components are written in m_lastRewardInfo, sent to the gym as extra info.
++     *
++     * @param ues All the registered UEs, in increasing RNTI order
++     * @param numSlots The length of the window, in slots
++     * @return the reward
++     */
++    float ComputeDlWindowRewardB(const std::vector<UePtrAndBufferReq>& ues,
++                                 uint64_t numSlots) const;
++
++    /**
++     * @brief Request a DL decision in the first DL slot of each decision window
++     *
++     * A window lasts DlDecisionPeriod slots. The weights are kept until the next decision.
++     * The observations cover all the registered UEs in increasing RNTI order; an inactive UE
++     * only reports its RNTI and average throughput.
++     *
++     * @param sfnSf The slot being scheduled
++     * @param activeUe The UEs with pending data and an available HARQ process
++     * @param ueMap All the registered UEs, by RNTI
++     */
++    void NotifyDlSlot(const SfnSf& sfnSf,
++                      const ActiveUeMap& activeUe,
++                      const std::unordered_map<uint16_t, UePtr>& ueMap) override;
++
+     /**
+      * @brief Call the notify callback function in the OpenGymEnv class
+      * in the ns3-gym module for downlink
+@@ -219,6 +271,21 @@ class NR_EXPORT NrMacSchedulerTdmaAi : public NrMacSchedulerTdmaQos
+     NrMacSchedulerUeInfoAi::NotifyCb m_notifyCbDl; //!< Notify callback function for downlink
+     NrMacSchedulerUeInfoAi::NotifyCb m_notifyCbUl; //!< Notify callback function for uplink
+     uint16_t m_numerology{0};                      //!< Numerology
++    uint32_t m_dlDecisionPeriod{5};                //!< DL decision window, in slots
++    uint32_t m_dlDecisionMinUes{1};                //!< Registered UEs needed to start deciding
++    std::optional<uint64_t> m_lastDlDecisionSlot;  //!< Slot of the last DL decision
++    double m_rewardRefTput{10.0};                  //!< Reward reference throughput, in Mbit/s
++    double m_rewardMinJain{0.7};                   //!< Jain index below which there is a penalty
++    double m_rewardJainPenalty{1.0};               //!< Weight of the Jain index penalty
++    // Scenario B. The defaults keep the previous behaviour.
++    uint32_t m_rewardMode{0};           //!< 0: windowed reward (default), 1: reward B
++    uint32_t m_fairnessWindowSlots{5};  //!< Length of the Jain index window of the reward B, in slots
++    double m_rewardDelayPenalty{1.0};   //!< Weight of the delay-budget violation term V (reward B)
++    uint32_t m_dlSortMode{0};           //!< 0: AI x QoS, 1: QoS (TdmaQos), 2: PF (TdmaPF), 3: PF x AI
++    /// Per-window history for the long Jain index: (slots, bytes per UE in RNTI order)
++    mutable std::deque<std::pair<uint64_t, std::vector<double>>> m_fairnessHistory;
++    mutable std::set<std::pair<uint16_t, uint8_t>> m_trafficLcs; //!< (RNTI, LC) that had data
++    mutable std::string m_lastRewardInfo;                       //!< Components of the reward B
+ };
+ 
+ } // namespace ns3
+diff --git a/model/nr-mac-scheduler-tdma.cc b/model/nr-mac-scheduler-tdma.cc
+index cbe7c74..935f9c6 100644
+--- a/model/nr-mac-scheduler-tdma.cc
++++ b/model/nr-mac-scheduler-tdma.cc
+@@ -347,8 +347,8 @@ NrMacSchedulerTdma::AssignDLRBG(uint32_t symAvail, const ActiveUeMap& activeDl)
+     GetRBGFn GetRBG = &NrMacSchedulerUeInfo::GetDlRBG;
+     GetSymFn GetSym = &NrMacSchedulerUeInfo::GetDlSym;
+ 
+-    CallNotifyFn callNotifyFn =
+-        std::bind(&NrMacSchedulerTdma::CallNotifyDlFn, this, std::placeholders::_1);
++    // The DL AI model is notified per decision window, see NrMacSchedulerTdmaAi::NotifyDlSlot
++    CallNotifyFn callNotifyFn = [](std::vector<UePtrAndBufferReq>&) {};
+ 
+     return AssignRBGTDMA(symAvail,
+                          activeDl,
+diff --git a/model/nr-mac-scheduler-tdma.h b/model/nr-mac-scheduler-tdma.h
+index 0ac0cbd..ac1a19c 100644
+--- a/model/nr-mac-scheduler-tdma.h
++++ b/model/nr-mac-scheduler-tdma.h
+@@ -254,7 +254,6 @@ class NR_EXPORT NrMacSchedulerTdma : public NrMacSchedulerNs3
+     virtual void SortUeVector(std::vector<UePtrAndBufferReq>* ueVector,
+                               [[maybe_unused]] const GetCompareUeFn& GetCompareFn) const;
+ 
+-  private:
+     /**
+      * @brief Retrieve the UE vector from an ActiveUeMap
+      * @param activeUes UE map
+@@ -264,6 +263,7 @@ class NR_EXPORT NrMacSchedulerTdma : public NrMacSchedulerNs3
+      */
+     static std::vector<UePtrAndBufferReq> GetUeVectorFromActiveUeMap(const ActiveUeMap& activeUes);
+ 
++  private:
+     typedef std::function<void(const UePtrAndBufferReq&, const FTResources&)>
+         BeforeSchedFn; //!< Before scheduling function
+     /**
+diff --git a/model/nr-mac-scheduler-ue-info-ai.cc b/model/nr-mac-scheduler-ue-info-ai.cc
+index 8da94ec..67e9778 100644
+--- a/model/nr-mac-scheduler-ue-info-ai.cc
++++ b/model/nr-mac-scheduler-ue-info-ai.cc
+@@ -7,6 +7,10 @@
+ 
+ #include "ns3/log.h"
+ 
++#include <algorithm>
++#include <climits>
++#include <cstdint>
++
+ namespace ns3
+ {
+ 
+@@ -100,14 +104,47 @@ NrMacSchedulerUeInfoAi::GetDlObservation()
+ 
+     m_selectedLcResTypeDl = mainLc->m_resourceType;
+ 
+-    return {m_rnti,
+-            numLcs,
+-            static_cast<uint8_t>(mainLc->m_id),
+-            mainLc->m_fiveQi,
+-            mainLc->m_priority,
+-            mainLc->m_rlcTransmissionQueueHolDelay,
+-            m_dlTbSize,
+-            static_cast<float>(m_avgTputDl)};
++    UeObservation obs{m_rnti,
++                      numLcs,
++                      static_cast<uint8_t>(mainLc->m_id),
++                      mainLc->m_fiveQi,
++                      mainLc->m_priority,
++                      mainLc->m_rlcTransmissionQueueHolDelay,
++                      m_dlTbSize,
++                      static_cast<float>(m_avgTputDl)};
++    // Extra fields (scenario B), read only by the gym when ObservationFields is 9
++    FillDlExtraObservation(obs);
++    obs.delayBudgetMs = static_cast<uint16_t>(
++        std::clamp<int64_t>(mainLc->m_delayBudget.GetMilliSeconds(), 0, UINT16_MAX));
++    return obs;
++}
++
++void
++NrMacSchedulerUeInfoAi::FillDlExtraObservation(UeObservation& obs) const
++{
++    obs.mcs = m_dlMcs;
++    obs.bufferBytes = GetTotalDlBuffer();
++    obs.urgency = 0.0F;
++    obs.hasCriticalLc = 0;
++    for (const auto& ueLcg : m_dlLCG)
++    {
++        for (const auto lcId : ueLcg.second->GetLCId())
++        {
++            const auto& lc = ueLcg.second->GetLC(lcId);
++            if (lc->m_resourceType == nr::LogicalChannelConfigListElement_s::QBT_DGBR ||
++                lc->m_resourceType == nr::LogicalChannelConfigListElement_s::QBT_GBR)
++            {
++                obs.hasCriticalLc = 1;
++            }
++            const int64_t budget = lc->m_delayBudget.GetMilliSeconds();
++            if (budget > 0 && lc->GetTotalSize() > 0)
++            {
++                obs.urgency = std::max(obs.urgency,
++                                       static_cast<float>(lc->m_rlcTransmissionQueueHolDelay) /
++                                           static_cast<float>(budget));
++            }
++        }
++    }
+ }
+ 
+ NrMacSchedulerUeInfoAi::UeObservation
+diff --git a/model/nr-mac-scheduler-ue-info-ai.h b/model/nr-mac-scheduler-ue-info-ai.h
+index 1d1dc8f..be13026 100644
+--- a/model/nr-mac-scheduler-ue-info-ai.h
++++ b/model/nr-mac-scheduler-ue-info-ai.h
+@@ -50,10 +50,9 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+      * @typedef Weights
+      * @brief A hash map for weights
+      *
+-     * A hash map for weights that maps a pair of uint8_t to a double.
+-     * The key is the LC ID, and the value is the weight of the LC as a double.
++     * The key is the RNTI, and the value is the weight of the UE.
+      */
+-    typedef std::unordered_map<uint8_t, double> Weights;
++    typedef std::unordered_map<uint16_t, double> Weights;
+     /**
+      * @typedef UeWeightsMap
+      * @brief A hash map for UE weights
+@@ -80,6 +79,12 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+         uint16_t holDelay;
+         uint32_t assignedBytes;
+         float avgTput;
++        // Extra fields, only sent to the gym when NrMacSchedulerAiNs3GymEnv::ObservationFields is 9
++        uint8_t mcs{0};                //!< DL MCS of the UE
++        uint16_t delayBudgetMs{0};     //!< Delay budget of the main LC, in ms
++        uint32_t bufferBytes{0};       //!< Total DL buffer of the UE, in bytes
++        float urgency{0.0F};           //!< Largest HOL delay / delay budget over the active LCs
++        uint8_t hasCriticalLc{0};      //!< 1 if the UE has a GBR or DC-GBR LC (active or not)
+     };
+ 
+     /**
+@@ -109,12 +114,11 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+     /**
+      * @brief Reset DL AI scheduler info
+      *
+-     * Clear the weights for the downlink.
++     * The weight is kept, as it remains valid until the next decision of the AI model.
+      * It calls also NrMacSchedulerUeInfoQos::ResetDlSchedInfo.
+      */
+     void ResetDlSchedInfo() override
+     {
+-        m_weightDl = 0.0;
+         NrMacSchedulerUeInfoQos::ResetDlSchedInfo();
+     }
+ 
+@@ -159,6 +163,15 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+      */
+     UeObservation GetDlObservation();
+ 
++    /**
++     * @brief Fill the extra observation fields of scenario B (MCS, buffer, urgency, critical LC)
++     *
++     * The delay budget of the main LC is filled by GetDlObservation. An idle UE (no active LC)
++     * also gets these fields, so the agent still sees its channel and its role.
++     * @param obs The observation to complete
++     */
++    void FillDlExtraObservation(UeObservation& obs) const;
++
+     /**
+      * @brief Get the current observation for uplink
+      * @param ue the UE
+@@ -240,7 +253,15 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+         auto lUePtr = dynamic_cast<NrMacSchedulerUeInfoAi*>(lue.first.get());
+         auto rUePtr = dynamic_cast<NrMacSchedulerUeInfoAi*>(rue.first.get());
+ 
+-        return lUePtr->m_weightDl > rUePtr->m_weightDl;
++        const double lScore = lUePtr->m_weightDl * NrMacSchedulerUeInfoQos::CalculateDlWeight(lue);
++        const double rScore = rUePtr->m_weightDl * NrMacSchedulerUeInfoQos::CalculateDlWeight(rue);
++        NS_ABORT_MSG_IF(!std::isfinite(lScore) || !std::isfinite(rScore),
++                        "Non-finite TDMA-AI DL scheduling score");
++        if (lScore == rScore)
++        {
++            return lUePtr->m_rnti < rUePtr->m_rnti;
++        }
++        return lScore > rScore;
+     }
+ 
+     /**
+@@ -262,12 +283,35 @@ class NR_EXPORT NrMacSchedulerUeInfoAi : public NrMacSchedulerUeInfoQos
+         return lUePtr->m_weightUl > rUePtr->m_weightUl;
+     }
+ 
++    /**
++     * @brief DL comparison for DlSortMode 3: PF metric multiplied by the AI weight.
++     * @param lue Left UE
++     * @param rue Right UE
++     * @return true if the weighted PF metric of the left UE is higher than the right UE
++     *
++     * The PF metric is pow(potentialTput, alpha) / max(1e-9, avgTput), as in
++     * NrMacSchedulerUeInfoPF::CompareUeWeightsDl. Equal AI weights give the TdmaPF order.
++     */
++    static bool CompareUeWeightsPfDl(const NrMacSchedulerNs3::UePtrAndBufferReq& lue,
++                                     const NrMacSchedulerNs3::UePtrAndBufferReq& rue)
++    {
++        auto l = dynamic_cast<NrMacSchedulerUeInfoAi*>(lue.first.get());
++        auto r = dynamic_cast<NrMacSchedulerUeInfoAi*>(rue.first.get());
++        const double lScore =
++            l->m_weightDl * std::pow(l->m_potentialTputDl, l->m_alpha) / std::max(1E-9, l->m_avgTputDl);
++        const double rScore =
++            r->m_weightDl * std::pow(r->m_potentialTputDl, r->m_alpha) / std::max(1E-9, r->m_avgTputDl);
++        NS_ABORT_MSG_IF(!std::isfinite(lScore) || !std::isfinite(rScore),
++                        "Non-finite TDMA-AI PF x AI DL scheduling score");
++        return lScore > rScore;
++    }
++
+   private:
+-    uint8_t m_selectedLcResTypeDl; //!< The selected LC resource type in the downlink
++    uint8_t m_selectedLcResTypeDl{0}; //!< The selected LC resource type in the downlink
+     uint8_t m_selectedLcResTypeUl; //!< The selected LC resource type in the uplink
+-    double m_weightDl;             //!< The weight of the UE in the downlink
++    double m_weightDl{1.0};        //!< The weight of the UE in the downlink
+     double m_weightUl;             //!< The weight of the UE in the uplink
+-    bool m_selectedDl; //!< A boolean value indicating whether the UE is selected in the downlink
++    bool m_selectedDl{false}; //!< Whether the UE is selected in the downlink
+     bool m_selectedUl; //!< A boolean value indicating whether the UE is selected in the uplink
+     Time m_slotPeriod; //!< The slot period
+ };
+diff --git a/model/nr-mac-scheduler-ue-info.h b/model/nr-mac-scheduler-ue-info.h
+index b954019..3de107e 100644
+--- a/model/nr-mac-scheduler-ue-info.h
++++ b/model/nr-mac-scheduler-ue-info.h
+@@ -355,6 +355,7 @@ class NR_EXPORT NrMacSchedulerUeInfo
+ 
+     uint32_t m_dlTbSize{0}; //!< DL Transport Block Size, depends on MCS and RBG,
+                             //!< updated in UpdateDlMetric()
++    uint64_t m_dlNewDataBytes{0}; //!< DL new data bytes scheduled, without TB padding
+     uint32_t m_ulTbSize{0}; //!< UL Transport Block Size, depends on MCS and RBG,
+                             //!< updated in UpdateDlMetric()
+     uint8_t m_dlRank{1};    //!< DL rank (number of MIMO layers)
