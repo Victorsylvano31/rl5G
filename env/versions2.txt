@@ -1,0 +1,48 @@
+## nr
+/home/sylva/rl5g-project/ns3-opt/contrib/nr
+v5.3-1-gee464ac
+rl-randomized-flows
+ee464ac examples: Add shuffleFlows option to gsoc-nr-rl-based-sched
+54a4bfa nr: Update version for release v5.3
+versions of ns-3 may encounter problems at compile time, run time, or
+A related file is the RELEASE_NOTES.md file in the top level directory.
+This file complements RELEASE_NOTES.md by focusing on API and behavioral
+changes that users upgrading from one release to the next may encounter.
+RELEASE_NOTES attempts to comprehensively list all of the changes
+contained in RELEASE_NOTES.md and this file.
+Note that users who upgrade the simulator across versions, or who work
+## dossiers
+/home/sylva/ns3-lab/
+/home/sylva/rl5g-export/
+/home/sylva/rl5g-project/
+/home/sylva/rl5g-project/5g-lena/
+/home/sylva/rl5g-project/backups/
+/home/sylva/rl5g-project/logs/
+/home/sylva/rl5g-project/ns3-opt/
+/home/sylva/rl5g-project/ns3-try/
+/home/sylva/rl5g-project/ns3/
+/home/sylva/rl5g-project/patches/
+/home/sylva/rl5g-project/python/
+/home/sylva/rl5g-project/rapport-B/
+/home/sylva/rl5g-project/rapport-memoire/
+/home/sylva/rl5g-project/results/
+/home/sylva/rl5g-project/venv-rl/
+## venv
+-- /home/sylva/rl5g-project/venv-rl/bin/python
+Python 3.12.3
+cma                  4.6.0
+gym                  0.26.2
+gymnasium            1.4.0
+matplotlib           3.11.2
+numpy                2.5.5
+protobuf             3.20.3
+pyzmq                27.3.0
+stable_baselines3    2.9.2
+torch                2.15.0+cpu
+## simulateur
+CMakeLists.txt
+nested-subdir
+scratch-simulator.cc
+subdir
+/home/sylva/rl5g-project/ns3-opt/contrib/nr/examples/gsoc-nr-rl-sched-b/gsoc-nr-rl-sched-b.cc
+/home/sylva/rl5g-project/ns3-opt/contrib/nr/examples/gsoc-nr-rl-based-sched/gsoc-nr-rl-based-sched.cc

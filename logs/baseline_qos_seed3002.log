@@ -1,0 +1,87 @@
+Enable Ofdma: 0
+Enable PDCP Discarding: 0
+Scheduler: ns3::NrMacSchedulerTdmaQos
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Flow 1 (1.0.0.2:49153 -> 7.0.0.2:1234) proto UDP
+  Flow Type: UE 1 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   275548
+  Throughput: 0.229623 Mbps
+  Mean delay:  4769.936726 ms
+  Mean jitter:  102.538462 ms
+  Rx Packets: 91
+Flow 2 (1.0.0.2:49154 -> 7.0.0.3:1234) proto UDP
+  Flow Type: UE 3 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   275548
+  Throughput: 0.229623 Mbps
+  Mean delay:  4777.779744 ms
+  Mean jitter:  102.636578 ms
+  Rx Packets: 91
+Flow 3 (1.0.0.2:49155 -> 7.0.0.4:1234) proto UDP
+  Flow Type: UE 5 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   275548
+  Throughput: 0.229623 Mbps
+  Mean delay:  4772.385712 ms
+  Mean jitter:  102.560440 ms
+  Rx Packets: 91
+Flow 4 (1.0.0.2:49156 -> 7.0.0.5:1235) proto UDP
+  Flow Type: UE 2 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14991628
+  Throughput: 12.493023 Mbps
+  Mean delay:  2330.226777 ms
+  Mean jitter:  0.937545 ms
+  Rx Packets: 4951
+Flow 5 (1.0.0.2:49157 -> 7.0.0.6:1235) proto UDP
+  Flow Type: UE 4 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14991628
+  Throughput: 12.493023 Mbps
+  Mean delay:  2329.883199 ms
+  Mean jitter:  0.936982 ms
+  Rx Packets: 4951
+Flow 6 (1.0.0.2:49158 -> 7.0.0.5:1236) proto UDP
+  Flow Type: UE 2 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14991628
+  Throughput: 12.493023 Mbps
+  Mean delay:  2330.226777 ms
+  Mean jitter:  0.937545 ms
+  Rx Packets: 4951
+Flow 7 (1.0.0.2:49159 -> 7.0.0.6:1236) proto UDP
+  Flow Type: UE 4 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14991628
+  Throughput: 12.493023 Mbps
+  Mean delay:  2329.883199 ms
+  Mean jitter:  0.936982 ms
+  Rx Packets: 4951
+
+
+  Mean flow throughput: 7.237280
+  Mean flow delay: 3377.188876

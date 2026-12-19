@@ -1,0 +1,2 @@
+policy,flow_seed,sim_seed,mean_reward,steps,mean_D,mean_Jw,mean_Jl,mean_V,mean_Vc,total_mbps,offered_mbps,jain_episode,dc_mean_delay_ms,dc_p95_delay_ms,dc_late_share,be_mean_delay_ms,be_p95_delay_ms,be_late_share,flows_late_share,dc_ues,tput_ue1,tput_ue2,tput_ue3,tput_ue4,tput_ue5
+valid_emul_pf,101,101,1.086068158276271,1997,22.204916174261395,0.5802336194291436,0.7821267576364547,0.0,0.0,22.84862,22.85514,0.9721266791947245,3.143498,3.8,8.35e-05,4.4296202000000005,7.280000000000001,0.0,2.3857142857142855e-05,3-5,4.29186,3.597017,5.274077,4.028863,5.656803

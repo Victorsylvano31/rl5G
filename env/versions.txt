@@ -1,0 +1,146 @@
+## date
+Sat Dec 19 20:47:27 CET 2026
+## systeme
+Linux vmi3818769 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:33:16 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Ubuntu 24.04.5 LTS
+## python
+Python 3.12.3
+/usr/bin/python3
+## paquets
+## ns-3
+3.49
+nr
+opengym
+## 5G-LENA
+ns-3.49-1-g5787286
+## git nr
+rl-randomized-flows
+5787286 Add PPO training with randomized flow assignment
+418210e Update availability in RELEASE_NOTES.md and CHANGES.md
+?? ../../../default
+?? ../../../logs/
+?? ../../../python/cmaes_C.py
+?? ../../../python/const_action_client.py
+?? ../../../python/evaluate_B.py
+?? ../../../python/evaluate_C.py
+?? ../../../python/evaluate_binary.py
+?? ../../../python/ns3_gymnasium_wrapper_B.py
+?? ../../../python/test_ns3_gymnasium_wrapper.py
+?? ../../../python/train_ppo.py
+?? ../../../python/train_ppo_B.py
+?? ../../../python/train_ppo_C.py
+?? ../../../python/train_ppo_D.py
+?? ../../../python/train_ppo_binary.py
+?? ../../../python/train_ppo_binary_bc.py
+?? ../../../python/train_ppo_binary_gamma.py
+?? ../../../python/train_ppo_randomized_lowstd.py
+?? ../../../python/train_ppo_randomized_lowstd600k.py
+?? ../../../results/
+?? ../../../scripts/
+## git ns3-opt
+rl-randomized-flows
+5787286 Add PPO training with randomized flow assignment
+418210e Update availability in RELEASE_NOTES.md and CHANGES.md
+?? default
+?? logs/
+?? python/cmaes_C.py
+?? python/const_action_client.py
+?? python/evaluate_B.py
+?? python/evaluate_C.py
+?? python/evaluate_binary.py
+?? python/ns3_gymnasium_wrapper_B.py
+?? python/test_ns3_gymnasium_wrapper.py
+?? python/train_ppo.py
+?? python/train_ppo_B.py
+?? python/train_ppo_C.py
+?? python/train_ppo_D.py
+?? python/train_ppo_binary.py
+?? python/train_ppo_binary_bc.py
+?? python/train_ppo_binary_gamma.py
+?? python/train_ppo_randomized_lowstd.py
+?? python/train_ppo_randomized_lowstd600k.py
+?? results/
+?? scripts/
+## simulateur
+/home/sylva/rl5g-project/ns3-opt/cmake-cache/contrib/nr/examples/CMakeFiles/cttc-nr-mimo-demo.dir/cttc-nr-mimo-demo.cc.o
+## options python
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:32:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:33:    parser.add_argument("--port-base", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:34:    parser.add_argument("--popsize", type=int, default=8)
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:35:    parser.add_argument("--generations", type=int, default=15)
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:36:    parser.add_argument("--sigma0", type=float, default=0.5)
+/home/sylva/rl5g-project/ns3-opt/python/cmaes_C.py:37:    parser.add_argument("--seed", type=int, default=1)
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:15:    p = argparse.ArgumentParser()
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:16:    p.add_argument("--port", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:17:    p.add_argument("--seed", type=int, default=3002)
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:18:    p.add_argument("--scenario", type=int, choices=(0, 1), required=True)
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:19:    p.add_argument("--tag", required=True)
+/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py:20:    p.add_argument("--weights", default="1,1,1,1,1", help="poids par RNTI croissant")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:136:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:137:    parser.add_argument("policy")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:138:    parser.add_argument("--port", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:139:    parser.add_argument("--name", default=None, help="name of the output CSV (default: the policy)")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:140:    parser.add_argument("--extra", default="", help="extra simulation arguments, e.g. '--beRateMbps=5'")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:141:    parser.add_argument("--flow-seeds", default=",".join(map(str, EVAL_FLOW_SEEDS)))
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_B.py:142:    parser.add_argument("--sim-seeds", default=",".join(map(str, EVAL_SIM_SEEDS)))
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:108:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:109:    parser.add_argument("policy")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:110:    parser.add_argument("--port", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:111:    parser.add_argument("--name", default=None)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:112:    parser.add_argument("--flow-seeds", default=",".join(map(str, EVAL_FLOW_SEEDS)))
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_C.py:113:    parser.add_argument("--sim-seeds", default=",".join(map(str, EVAL_SIM_SEEDS)))
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_binary.py:21:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_binary.py:22:    parser.add_argument("model", type=Path)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_binary.py:23:    parser.add_argument("--port", type=int, default=7850)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_randomized.py:76:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_randomized.py:77:    parser.add_argument("policy")
+/home/sylva/rl5g-project/ns3-opt/python/evaluate_randomized.py:78:    parser.add_argument("--port", type=int, default=7800)
+/home/sylva/rl5g-project/ns3-opt/python/parse_flowmon.py:47:    ap = argparse.ArgumentParser()
+/home/sylva/rl5g-project/ns3-opt/python/parse_flowmon.py:48:    ap.add_argument("reports", nargs="+")
+/home/sylva/rl5g-project/ns3-opt/python/parse_flowmon.py:49:    ap.add_argument("--duration", type=float, default=9.6, help="simTime - udpAppStartTime, secondes")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:160:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:161:    parser.add_argument("--seed", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:162:    parser.add_argument("--port", type=int, required=True, help="Gym port; port + 100 is used for the evaluations")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:163:    parser.add_argument("--teacher", required=True, choices=["priority", "equal", "priority_inv"])
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:164:    parser.add_argument("--tag", default="ppo_B")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:165:    parser.add_argument("--steps", type=int, default=50_000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:166:    parser.add_argument("--n-steps", type=int, default=2000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:167:    parser.add_argument("--lr", type=float, default=1e-4)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:168:    parser.add_argument("--gamma", type=float, default=0.5)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:169:    parser.add_argument("--ent-coef", type=float, default=0.01)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:170:    parser.add_argument("--bc-epochs", type=int, default=20)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_B.py:171:    parser.add_argument("--bc-episodes", type=int, default=2)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:115:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:116:    parser.add_argument("--seed", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:117:    parser.add_argument("--port", type=int, required=True, help="Gym port; port + 100 is used for the evaluations")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:118:    parser.add_argument("--tag", default="ppo_C")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:119:    parser.add_argument("--steps", type=int, default=30_000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:120:    parser.add_argument("--n-steps", type=int, default=2000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:121:    parser.add_argument("--lr", type=float, default=1e-4)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:122:    parser.add_argument("--gamma", type=float, default=0.3)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:123:    parser.add_argument("--gae-lambda", type=float, default=0.9)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:124:    parser.add_argument("--clip-range", type=float, default=0.1)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:125:    parser.add_argument("--n-epochs", type=int, default=10)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:126:    parser.add_argument("--ent-coef", type=float, default=0.0)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:127:    parser.add_argument("--beta", type=float, default=0.05)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_C.py:128:    parser.add_argument("--log-std-init", type=float, default=-1.5)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:127:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:128:    parser.add_argument("--seed", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:129:    parser.add_argument("--port", type=int, required=True, help="Gym port; port + 100 is used for the evaluations")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:130:    parser.add_argument("--tag", default="ppo_D")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:131:    parser.add_argument("--steps", type=int, default=30_000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:132:    parser.add_argument("--n-steps", type=int, default=2000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:133:    parser.add_argument("--lr", type=float, default=1e-4)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:134:    parser.add_argument("--gamma", type=float, default=0.95)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:135:    parser.add_argument("--gae-lambda", type=float, default=0.95)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:136:    parser.add_argument("--clip-range", type=float, default=0.1)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:137:    parser.add_argument("--n-epochs", type=int, default=10)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:138:    parser.add_argument("--ent-coef", type=float, default=0.0)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:139:    parser.add_argument("--beta", type=float, default=0.2)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_D.py:140:    parser.add_argument("--log-std-init", type=float, default=-1.5)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:72:    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:73:    parser.add_argument("--seed", type=int, required=True)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:74:    parser.add_argument("--port", type=int, required=True, help="Gym port; port + 100 is used for the evaluations")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:75:    parser.add_argument("--tag", default="ppo_binary_5ue")
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:76:    parser.add_argument("--steps", type=int, default=100_000)
+/home/sylva/rl5g-project/ns3-opt/python/train_ppo_binary.py:77:    parser.add_argument("--n-steps", type=int, default=2000)

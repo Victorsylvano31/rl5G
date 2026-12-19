@@ -1,0 +1,4 @@
+timesteps,two_flow_ues,mean_reward,favours_one_flow_ues
+0,1-2,1.742610,1.000
+0,1-4,1.742597,1.000
+0,3-5,1.742597,1.000

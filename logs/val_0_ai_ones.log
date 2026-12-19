@@ -1,0 +1,85 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+Enable Ofdma: 0
+Enable PDCP Discarding: 0
+Scheduler: ns3::NrMacSchedulerTdmaAi
+AI scheduler is enabled
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'ReStart command:  /home/sylva/rl5g-project/ns3-opt/ns3 run "ns3-opt --openGymPort=7410 --simSeed=3002 --ueNum=5 --logging=False --priorityTrafficScenario=0 --simTime=10.0 --numerology=0 --centralFrequency=4000000000.0 --bandwidth=10000000.0 --totalTxPower=43 --simTag=val_0_ai_ones --outputDir=/home/sylva/rl5g-project/ns3-opt/logs --enableOfdma=False --enableLcLevelQos=False --ueLevelSchedulerType=Ai --enablePdcpDiscarding=False"
+Started ns3 simulation script, Process Id:  173551
+Traceback (most recent call last):
+  File "/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py", line 47, in <module>
+    steps += 1
+^^
+  File "/home/sylva/rl5g-project/ns3-opt/python/const_action_client.py", line 30, in main
+    "--enableOfdma": False, "--enableLcLevelQos": False,
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sylva/rl5g-project/.venv/lib/python3.12/site-packages/ns3gym/ns3env.py", line 409, in __init__
+    self.ns3ZmqBridge.initialize_env(self.stepTime)
+  File "/home/sylva/rl5g-project/.venv/lib/python3.12/site-packages/ns3gym/ns3env.py", line 156, in initialize_env
+    simInitMsg.ParseFromString(request)
+  File "/home/sylva/rl5g-project/.venv/lib/python3.12/site-packages/google/protobuf/message.py", line 202, in ParseFromString
+    return self.MergeFromString(serialized)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sylva/rl5g-project/.venv/lib/python3.12/site-packages/google/protobuf/internal/python_message.py", line 1128, in MergeFromString
+    if self._InternalParse(serialized, 0, length) != length:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/sylva/rl5g-project/.venv/lib/python3.12/site-packages/google/protobuf/internal/python_message.py", line 1178, in InternalParse
+    raise message_mod.DecodeError('Field number 0 is illegal.')
+google.protobuf.message.DecodeError: Field number 0 is illegal.
+68800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   254352
+  Throughput: 0.211960 Mbps
+  Mean delay:  4800.040474 ms
+  Mean jitter:  111.666667 ms
+  Rx Packets: 84
+Flow 4 (1.0.0.2:49156 -> 7.0.0.5:1235) proto UDP
+  Flow Type: UE 2 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   15006768
+  Throughput: 12.505640 Mbps
+  Mean delay:  2327.133631 ms
+  Mean jitter:  0.935086 ms
+  Rx Packets: 4956
+Flow 5 (1.0.0.2:49157 -> 7.0.0.6:1235) proto UDP
+  Flow Type: UE 4 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   15009796
+  Throughput: 12.508163 Mbps
+  Mean delay:  2327.264654 ms
+  Mean jitter:  0.934638 ms
+  Rx Packets: 4957
+Flow 6 (1.0.0.2:49158 -> 7.0.0.5:1236) proto UDP
+  Flow Type: UE 2 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   15006768
+  Throughput: 12.505640 Mbps
+  Mean delay:  2327.133631 ms
+  Mean jitter:  0.935086 ms
+  Rx Packets: 4956
+Flow 7 (1.0.0.2:49159 -> 7.0.0.6:1236) proto UDP
+  Flow Type: UE 4 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   15009796
+  Throughput: 12.508163 Mbps
+  Mean delay:  2327.264654 ms
+  Mean jitter:  0.934638 ms
+  Rx Packets: 4957
+
+
+  Mean flow throughput: 7.237641
+  Mean flow delay: 3387.156043

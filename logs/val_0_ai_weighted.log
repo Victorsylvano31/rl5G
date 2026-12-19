@@ -1,0 +1,101 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+Enable Ofdma: 0
+Enable PDCP Discarding: 0
+Scheduler: ns3::NrMacSchedulerTdmaAi
+AI scheduler is enabled
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemotePort' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Attribute 'RemoteAddress' is deprecated: Replaced by Remote in ns-3.44.
+Start command:  /home/sylva/rl5g-project/ns3-opt/ns3 run "gsoc-nr-rl-based-sched --openGymPort=7421 --simSeed=3002 --ueNum=5 --logging=False --priorityTrafficScenario=0 --simTime=10.0 --numerology=0 --centralFrequency=4000000000.0 --bandwidth=10000000.0 --totalTxPower=43 --simTag=val_0_ai_weighted --outputDir=/home/sylva/rl5g-project/ns3-opt/logs --enableOfdma=False --enableLcLevelQos=False --ueLevelSchedulerType=Ai --enablePdcpDiscarding=False"
+Started ns3 simulation script, Process Id:  202757
+RNTI_WEIGHTS={1: 0.33000001311302185, 2: 0.33000001311302185, 3: 0.33000001311302185, 4: 0.33000001311302185, 5: 1.0}
+OBS_SHAPE=(5, 4) ACTION_SHAPE=(5,)
+DECISIONS=1997 DONE=True ELAPSED_SECONDS=30.802180
+NON_FINITE_REWARDS=0
+FINAL_INFO={}
+Flow 1 (1.0.0.2:49153 -> 7.0.0.2:1234) proto UDP
+  Flow Type: UE 1 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   251324
+  Throughput: 0.209437 Mbps
+  Mean delay:  4784.828047 ms
+  Mean jitter:  112.554217 ms
+  Rx Packets: 83
+Flow 2 (1.0.0.2:49154 -> 7.0.0.3:1234) proto UDP
+  Flow Type: UE 3 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   251324
+  Throughput: 0.209437 Mbps
+  Mean delay:  4784.310838 ms
+  Mean jitter:  112.542169 ms
+  Rx Packets: 83
+Flow 3 (1.0.0.2:49155 -> 7.0.0.4:1234) proto UDP
+  Flow Type: UE 5 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   760028
+  Throughput: 0.633357 Mbps
+  Mean delay:  4690.079508 ms
+  Mean jitter:  37.027888 ms
+  Rx Packets: 251
+Flow 4 (1.0.0.2:49156 -> 7.0.0.5:1235) proto UDP
+  Flow Type: UE 2 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14879592
+  Throughput: 12.399660 Mbps
+  Mean delay:  2348.176566 ms
+  Mean jitter:  0.952076 ms
+  Rx Packets: 4914
+Flow 5 (1.0.0.2:49157 -> 7.0.0.6:1235) proto UDP
+  Flow Type: UE 4 non-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14882620
+  Throughput: 12.402183 Mbps
+  Mean delay:  2348.136763 ms
+  Mean jitter:  0.951853 ms
+  Rx Packets: 4915
+Flow 6 (1.0.0.2:49158 -> 7.0.0.5:1236) proto UDP
+  Flow Type: UE 2 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14879592
+  Throughput: 12.399660 Mbps
+  Mean delay:  2348.176566 ms
+  Mean jitter:  0.952076 ms
+  Rx Packets: 4914
+Flow 7 (1.0.0.2:49159 -> 7.0.0.6:1236) proto UDP
+  Flow Type: UE 4 DC-GBR
+  Tx Packets: 9600
+  Tx Bytes:   29068800
+  TxOffered:  24.224000 Mbps
+  Rx Bytes:   14882620
+  Throughput: 12.402183 Mbps
+  Mean delay:  2348.136763 ms
+  Mean jitter:  0.951853 ms
+  Rx Packets: 4915
+
+
+  Mean flow throughput: 7.236560
+  Mean flow delay: 3378.835007
